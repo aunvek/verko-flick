@@ -1,4 +1,4 @@
--- verko. / flick v1.0-beta | by aunvek & GPT-6.2
+-- verko. / flick v1.1-beta | by aunvek & GPT-6.2
 -- Separate Flick build. Runtime compatibility is not yet verified.
 if game.PlaceId ~= 136801880565837 and game.GameId ~= 8795154789 then
     warn('[verko/flick] Unsupported experience')
@@ -42,8 +42,8 @@ local C = {
     mute = Color3.fromRGB(139, 134, 132),
     red = Color3.fromRGB(149, 35, 46),
 }
-local state = { Aim = false, ESP = false, Team = false, Wall = true,
-    Crosshair = true, FPS = true, ShowFOV = true, ESPTeam = false, ESPBox = true,
+local state = { Aim = false, ESP = false, Wall = true, Instant = true,
+    Crosshair = true, FPS = true, ShowFOV = true, ESPBox = true,
     Radius = 100, Smooth = 8, AimPart = 'Head',
     MaxDistance = 250, MaxAngle = 12, MaxSpeed = 90,
     ESPHighlight = true, ESPName = true, ESPHealth = true,
@@ -308,20 +308,19 @@ renderPage = function(page)
     if page == 'combat' then
         toggle('Aim', 'Aimbot', 0)
         cycle('AimPart', 'Alvo', 40, {Head = 'Cabeça', Body = 'Corpo'})
-        toggle('Team', 'Team check', 80)
+        toggle('Instant', 'Resposta instantânea', 80)
         toggle('Wall', 'Wall check', 120)
         numeric('FOV (px)', 'Radius', 165, 20, 250)
-        numeric('Smooth', 'Smooth', 200, 1, 30)
+        numeric('Smooth (modo suave)', 'Smooth', 200, 1, 30)
         numeric('Distância (studs)', 'MaxDistance', 235, 25, 500)
         numeric('Ângulo (°)', 'MaxAngle', 270, 2, 25)
-        numeric('Velocidade (°/s)', 'MaxSpeed', 305, 20, 180)
+        numeric('Velocidade suave (°/s)', 'MaxSpeed', 305, 20, 180)
     elseif page == 'visual' then
         toggle('ESP', 'ESP', 0)
         toggle('ESPHighlight', 'Highlight', 40)
         toggle('ESPBox', 'Box', 80)
         toggle('ESPName', 'Nome', 120)
         toggle('ESPHealth', 'Vida', 160)
-        toggle('ESPTeam', 'Team check', 200)
     elseif page == 'hud' then
         toggle('Crosshair', 'Crosshair', 0)
         cycle('CrossStyle', 'Estilo', 40, {Cross = '+', Dot = '•', X = '×'})
@@ -385,7 +384,7 @@ configLabel = ui('TextLabel', panel, {
 })
 local version = ui('TextLabel', panel, {
     Position = UDim2.new(1, -165, 1, -32), Size = UDim2.fromOffset(58, 26),
-    Text = 'v1.0b', Font = Enum.Font.Code, TextSize = 11,
+    Text = 'v1.1b', Font = Enum.Font.Code, TextSize = 11,
     TextColor3 = C.mute, BackgroundTransparency = 1,
     TextXAlignment = Enum.TextXAlignment.Right,
 })
@@ -421,10 +420,8 @@ local cross = ui('TextLabel', gui, {
     Text = '+', TextSize = 20, Font = Enum.Font.Code,
     TextColor3 = C.text, BackgroundTransparency = 1,
 })
-local function opponent(p, checkTeam)
-    if p == me then return false end
-    if not checkTeam or me.Neutral or p.Neutral or not me.Team or not p.Team then return true end
-    return p.Team ~= me.Team
+local function opponent(p)
+    return p ~= me
 end
 local bodyParts = {'UpperTorso', 'Torso', 'LowerTorso', 'HumanoidRootPart'}
 local function aimParts(ch)
@@ -460,7 +457,7 @@ local function nearest(cam)
     for _, p in ipairs(Players:GetPlayers()) do
         local ch = p.Character
         local hum = ch and ch:FindFirstChildOfClass('Humanoid')
-        if opponent(p, state.Team) and ch and ch:IsDescendantOf(workspace) and hum and hum.Health > 0 then
+        if opponent(p) and ch and ch:IsDescendantOf(workspace) and hum and hum.Health > 0 then
             for _, part in ipairs(aimParts(ch)) do
                 local point, onScreen = cam:WorldToViewportPoint(part.Position)
                 local distance = (Vector2.new(point.X, point.Y) - middle).Magnitude
@@ -506,7 +503,7 @@ local function refreshESP()
         if p ~= me then
             local ch = p.Character
             local hum = ch and ch:FindFirstChildOfClass('Humanoid')
-            local active = state.ESP and opponent(p, state.ESPTeam) and ch
+            local active = state.ESP and opponent(p) and ch
                 and ch:IsDescendantOf(workspace) and hum and hum.Health > 0
             if not active then
                 clearESP(p)
@@ -541,7 +538,7 @@ local function renderESP(cam)
         local ch = p.Character
         local hum = ch and ch:FindFirstChildOfClass('Humanoid')
         overlay.frame.Visible = false
-        if state.ESP and (state.ESPBox or state.ESPName or state.ESPHealth) and opponent(p, state.ESPTeam)
+        if state.ESP and (state.ESPBox or state.ESPName or state.ESPHealth) and opponent(p)
             and ch and hum and hum.Health > 0 then
             local cf, size = ch:GetBoundingBox()
             local center = cam:WorldToViewportPoint(cf.Position)
@@ -631,8 +628,11 @@ local function steer(cam, dt)
     -- Rotate about the shortest arc; never translate the camera or reset its roll.
     local axis = current.LookVector:Cross(direction)
     if axis.Magnitude < .000001 then return end
-    local step = math.min(angle, angle * (1 - math.exp(-dt * 25 / state.Smooth)),
-        math.rad(state.MaxSpeed) * math.min(dt, .05))
+    local step = angle
+    if not state.Instant then
+        step = math.min(angle, angle * (1 - math.exp(-dt * 25 / state.Smooth)),
+            math.rad(state.MaxSpeed) * math.min(dt, .05))
+    end
     cam.CFrame = CFrame.new(current.Position) * CFrame.fromAxisAngle(axis.Unit, step) * current.Rotation
 end
 local function frame(dt)
