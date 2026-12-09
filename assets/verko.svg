@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-label="verko.">
+<rect width="900" height="280" fill="#0b0b0c"/>
+<path d="M45 220H855" stroke="#982632" stroke-width="3"/>
+<g transform="translate(750,62)" stroke="#982632" fill="none" stroke-width="5" stroke-linecap="round">
+<path d="M50 80C5 51 18 9 50 33C66-1 100 16 89 48C121 49 121 86 83 96C74 124 36 126 31 95C-3 100-10 67 24 56"/>
+<path d="M50 87C36 71 47 52 61 60C71 44 90 56 77 74C76 91 59 100 50 87Z"/>
+<path d="M55 105C60 123 55 140 44 157"/><path d="M50 134L16 120M52 143L81 122"/>
+</g>
+<text x="48" y="163" fill="#e8e2d9" font-family="Arial,Helvetica,sans-serif" font-size="122" font-weight="900" letter-spacing="-9">verko.</text>
+<text x="54" y="199" fill="#93908d" font-family="monospace" font-size="19">by aunvek &amp; GPT-6.2</text>
+<text x="50" y="247" fill="#7c7773" font-family="monospace" font-size="14">PRIVATE BUILD / UNDERGROUND</text>
+</svg>
